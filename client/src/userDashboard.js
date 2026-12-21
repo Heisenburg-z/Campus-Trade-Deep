@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import axios from 'axios';
 import Sidebar from './components/UserDashboard/Sidebar';
 import DashboardTab from './components/UserDashboard/DashboardTab';
 import SellTab from './components/UserDashboard/SellTab';
@@ -20,7 +19,6 @@ const UserDashboard = () => {
   const [error, setError] = useState(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
-  const [conversations, setConversations] = useState([]);
 
   const handleMessageClick = async (sellerId, listingId) => {
     if (!sellerId || !listingId) {
@@ -67,36 +65,24 @@ const UserDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#EAF4FB] to-white flex">
+    <div className="flex min-h-screen flex-col bg-slate-50 md:flex-row">
+      <a href="#dashboard-content" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-white focus:p-3">
+        Skip to dashboard content
+      </a>
       {/* Sidebar */}
-      <Sidebar 
-        user={user} 
-        activeTab={activeTab} 
-        setActiveTab={setActiveTab} 
-        navigate={navigate}
-      />
+      <Sidebar activeTab={activeTab} navigate={navigate} />
       
-      {/* Main Content */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
-          {/* Top Header with User Info */}
-          <div className="bg-gradient-to-r from-[#1B8ED1] to-[#8EC6EA] rounded-2xl shadow-lg p-6 text-white mb-8">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-3xl font-bold mb-2">
-                  Good {new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 18 ? 'Afternoon' : 'Evening'}, {user.username}!
-                </h1>
-                <p className="text-white/80">Welcome to your CampusTrade dashboard</p>
-              </div>
-              <div className="hidden md:block bg-white/10 p-4 rounded-xl backdrop-blur-sm">
-                <p className="text-sm">Active since</p>
-                <p className="text-lg font-bold">{new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</p>
-              </div>
-            </div>
-          </div>
+      <main id="dashboard-content" tabIndex={-1} className="min-w-0 flex-1 overflow-x-auto">
+        <div className="mx-auto max-w-7xl space-y-4 px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
+          <header className="rounded-xl bg-[#0B2A4A] px-4 py-4 text-white sm:px-6 sm:py-6">
+            <p className="text-sm font-medium text-[#BCE4FA]">Your CampusTrade workspace</p>
+            <h1 className="mt-1 break-words text-xl font-bold sm:text-3xl">
+              {activeTab === 'dashboard' && user.username ? `Welcome, ${user.username}` : 'CampusTrade dashboard'}
+            </h1>
+          </header>
 
           {/* Tab Content */}
-          {activeTab === 'dashboard' && <DashboardTab user={user} />}
+          {activeTab === 'dashboard' && <DashboardTab />}
           {activeTab === 'sell' && <SellTab user={user} />}
           {activeTab === 'buy' && (
             <BuyTab 
@@ -132,7 +118,7 @@ const UserDashboard = () => {
             </div>
           )}
         </div>
-      </div>
+      </main>
     </div>
   );
 };
