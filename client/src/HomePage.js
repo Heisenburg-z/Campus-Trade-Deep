@@ -1,12 +1,11 @@
 import React from 'react';
 import { useEffect, useState } from 'react';
-import { FaRegBell } from 'react-icons/fa';
 import AuthModal from './AuthModal';
 import axios from 'axios';
+import { Link } from 'react-router-dom';
 
 import {
-  Star, Clock, MapPin, Tag, MessageCircle, ShoppingBag, Search, TrendingUp,
-  Bell, Menu, X, BookOpen, MessageSquare, User
+  Star, Tag, TrendingUp, Menu, X
 } from 'lucide-react';
 
 // Add custom CSS variables for your colors
@@ -22,10 +21,8 @@ const style = `
 
 const Navbar = ({ user, onLoginClick, onSignupClick, onLogout }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
-  const toggleSearch = () => setIsSearchOpen(!isSearchOpen);
 
   return (
     <nav className="bg-white shadow-md sticky top-0 z-50">
@@ -34,7 +31,7 @@ const Navbar = ({ user, onLoginClick, onSignupClick, onLogout }) => {
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <div className="flex items-center">
-            <a href="/" className="flex items-center">
+            <Link to="/" className="flex items-center">
               <div className="flex items-center gap-3">
                  <div className="w-14 h-14 flex items-center justify-center">
                   <img 
@@ -45,61 +42,36 @@ const Navbar = ({ user, onLoginClick, onSignupClick, onLogout }) => {
                 </div>
                 <span className="text-2xl font-bold text-[#0B2A4A]">CampusTrade</span>
               </div>
-            </a>
+            </Link>
           </div>
           
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-6">
-            <a href="/marketplace" className="text-gray-600 hover:text-[#1B8ED1] font-medium flex items-center gap-1">
+            <Link to="/marketplace" className="text-gray-600 hover:text-[#1B8ED1] font-medium flex items-center gap-1">
                                 <img 
-        src={`/icons/Marketplace.png`}
-        alt="CampusTrade Logo"
+        src="/icons/Marketplace.png"
+        alt=""
         className="w-15 h-8 object-contain"
       />
               <span>Marketplace</span>
-            </a>
-            <a href="/courses" className="text-gray-600 hover:text-[#1B8ED1] font-medium flex items-center gap-1">
+            </Link>
+
+            <Link to="/messages" className="text-gray-600 hover:text-[#1B8ED1] font-medium flex items-center gap-1">
                                             <img 
-        src={`/icons/courses.png`}
-        alt="CampusTrade Logo"
-        className="w-15 h-8 object-contain"
-      />
-              <span>Courses</span>
-            </a>
-            <a href="/messages" className="text-gray-600 hover:text-[#1B8ED1] font-medium flex items-center gap-1">
-                                            <img 
-        src={`/icons/messages.png`}
-        alt="CampusTrade Logo"
+        src="/icons/messages.png"
+        alt=""
         className="w-15 h-8 object-contain"
       />
               <span>Messages</span>
-            </a>
-            
-            {/* Search button */}
-            <button 
-              onClick={toggleSearch}
-              className="text-gray-600 hover:text-[#1B8ED1] transition p-2 rounded-full hover:bg-gray-100"
-            >
-                                            <img 
-        src={`/icons/search.png`}
-        alt="CampusTrade Logo"
-        className="w-15 h-4 object-contain"
-      />
-            </button>
+            </Link>
+
           </div>
           
           {/* User section */}
           <div className="hidden md:flex items-center">
             {user ? (
               <div className="flex items-center gap-4">
-                {/* Notifications */}
-                <button className="text-gray-600 hover:text-[#1B8ED1] transition relative p-2 rounded-full hover:bg-gray-100">
-                  <Bell className="w-5 h-5" />
-                  <span className="absolute top-0 right-0 bg-[#E5524A] text-white text-xs w-4 h-4 rounded-full flex items-center justify-center">
-                    3
-                  </span>
-                </button>
-                
+
                 {/* User profile */}
                 <div className="flex items-center gap-2 group relative">
                   <div className="w-9 h-9 rounded-full bg-[#1B8ED1] flex items-center justify-center text-white shadow-md">
@@ -110,15 +82,8 @@ const Navbar = ({ user, onLoginClick, onSignupClick, onLogout }) => {
                   {/* Dropdown menu */}
                   <div className="absolute top-full right-0 mt-2 w-48 bg-white rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 transform origin-top-right">
                     <div className="py-1">
-                      <a href="/profile" className="block px-4 py-2 text-gray-700 hover:bg-[#EAF4FB] hover:text-[#1B8ED1]">
-                        Profile
-                      </a>
-                      <a href="/settings" className="block px-4 py-2 text-gray-700 hover:bg-[#EAF4FB] hover:text-[#1B8ED1]">
-                        Settings
-                      </a>
-                      <a href="/listings" className="block px-4 py-2 text-gray-700 hover:bg-[#EAF4FB] hover:text-[#1B8ED1]">
-                        My Listings
-                      </a>
+                      <Link to="/dashboard" className="block px-4 py-2 text-gray-700 hover:bg-[#EAF4FB] hover:text-[#1B8ED1]">Dashboard</Link>
+
                       <button 
                         onClick={onLogout}
                         className="block w-full text-left px-4 py-2 text-gray-700 hover:bg-[#EAF4FB] hover:text-[#1B8ED1]"
@@ -151,6 +116,8 @@ const Navbar = ({ user, onLoginClick, onSignupClick, onLogout }) => {
           <div className="md:hidden flex items-center">
             <button 
               onClick={toggleMenu}
+              aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isMenuOpen}
               className="text-gray-600 hover:text-[#1B8ED1] transition p-2"
             >
               {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -162,24 +129,18 @@ const Navbar = ({ user, onLoginClick, onSignupClick, onLogout }) => {
         {isMenuOpen && (
           <div className="md:hidden py-4 border-t border-gray-100">
             <div className="flex flex-col gap-3">
-              <a href="/marketplace" className="px-4 py-2 text-gray-600 hover:bg-[#EAF4FB] hover:text-[#1B8ED1] rounded-lg">
+              <Link to="/marketplace" onClick={() => setIsMenuOpen(false)} className="px-4 py-2 text-gray-600 hover:bg-[#EAF4FB] hover:text-[#1B8ED1] rounded-lg">
                 Marketplace
-              </a>
-              <a href="/courses" className="px-4 py-2 text-gray-600 hover:bg-[#EAF4FB] hover:text-[#1B8ED1] rounded-lg">
-                Courses
-              </a>
-              <a href="/messages" className="px-4 py-2 text-gray-600 hover:bg-[#EAF4FB] hover:text-[#1B8ED1] rounded-lg">
+              </Link>
+
+              <Link to="/messages" onClick={() => setIsMenuOpen(false)} className="px-4 py-2 text-gray-600 hover:bg-[#EAF4FB] hover:text-[#1B8ED1] rounded-lg">
                 Messages
-              </a>
+              </Link>
               
               {user ? (
                 <>
-                  <a href="/profile" className="px-4 py-2 text-gray-600 hover:bg-[#EAF4FB] hover:text-[#1B8ED1] rounded-lg">
-                    Profile
-                  </a>
-                  <a href="/listings" className="px-4 py-2 text-gray-600 hover:bg-[#EAF4FB] hover:text-[#1B8ED1] rounded-lg">
-                    My Listings
-                  </a>
+                  <Link to="/dashboard" className="px-4 py-2 text-gray-600 hover:bg-[#EAF4FB] hover:text-[#1B8ED1] rounded-lg">Dashboard</Link>
+
                   <button 
                     onClick={onLogout}
                     className="px-4 py-2 text-left text-gray-600 hover:bg-[#EAF4FB] hover:text-[#1B8ED1] rounded-lg"
@@ -206,32 +167,11 @@ const Navbar = ({ user, onLoginClick, onSignupClick, onLogout }) => {
             </div>
           </div>
         )}
-        
-        {/* Search bar */}
-        {isSearchOpen && (
-          <div className="absolute left-0 right-0 bg-white shadow-md p-4 transition-all duration-300">
-            <div className="max-w-3xl mx-auto relative">
-              <input 
-                type="text" 
-                placeholder="Search for textbooks, electronics, furniture..." 
-                className="w-full py-2 px-4 pl-10 border-2 border-[#8EC6EA] rounded-lg focus:outline-none focus:border-[#1B8ED1]"
-              />
-              <Search className="absolute left-3 top-2.5 text-gray-400 w-5 h-5" />
-              <button 
-                onClick={toggleSearch}
-                className="absolute right-3 top-2.5 text-gray-400 hover:text-[#1B8ED1]"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
-        )}
+
       </div>
     </nav>
   );
 };
-
-
 
 const HeroSection = () => {
   const [isVisible, setIsVisible] = useState(false);
@@ -278,35 +218,25 @@ const HeroSection = () => {
           </h1>
           
           <p className="text-xl md:text-2xl mb-10 max-w-2xl mx-auto md:mx-0 font-light text-center md:text-left">
-            Buy, sell, and trade items with fellow students securely on our campus marketplace
+            A marketplace for students to buy, sell, and trade on campus
           </p>
           
           <div className="flex flex-col sm:flex-row justify-center md:justify-start items-center gap-4 mb-12">
-            <button className="group flex items-center gap-2 bg-white text-[#0B2A4A] px-8 py-4 rounded-full font-medium hover:bg-[#EAF4FB] hover:shadow-lg transform hover:-translate-y-1 transition-all w-full sm:w-auto justify-center">
-                                            <img 
-        src={`/icons/sell.png`}
-        alt="CampusTrade Logo"
-        className="w-15 h-8 object-contain"
-      />
-              <span>Sell Now</span>
-            </button>
-            
-            <button className="group flex items-center gap-2 bg-white/10 backdrop-blur-sm border-2 border-white/30 px-8 py-4 rounded-full font-medium hover:bg-white hover:text-[#0B2A4A] transform hover:-translate-y-1 transition-all w-full sm:w-auto justify-center">
+
+            <Link to="/marketplace" className="group flex items-center gap-2 bg-white/10 backdrop-blur-sm border-2 border-white/30 px-8 py-4 rounded-full font-medium hover:bg-white hover:text-[#0B2A4A] transform hover:-translate-y-1 transition-all w-full sm:w-auto justify-center">
                                             <img 
         src={`/icons/browse.png`}
-        alt="CampusTrade Logo"
+        alt=""
         className="w-15 h-8 object-contain"
       />
               <span>Browse Items</span>
-            </button>
+            </Link>
           </div>
-          
 
-          
           {/* Trending badge */}
           <div className="absolute top-4 right-4 md:top-6 md:right-6 flex items-center gap-1 bg-white/25 backdrop-blur-sm px-3 py-1 rounded-full text-sm border border-white/40">
             <TrendingUp className="w-4 h-4" />
-            <span>Trending on campus</span>
+            <span>Marketplace preview</span>
           </div>
         </div>
       </div>
@@ -316,8 +246,6 @@ const HeroSection = () => {
     </div>
   );
 };
-
-
 
 const ProductCard = ({ product }) => {
   // Helper function to render star rating
@@ -347,11 +275,6 @@ const ProductCard = ({ product }) => {
     );
   };
 
-  // Calculate time ago
-  const getTimeAgo = (datePosted) => {
-    return "2 days ago"; // This would be replaced with actual logic
-  };
-
   return (
     <div className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 group">
       <style>{style}</style>
@@ -369,27 +292,18 @@ const ProductCard = ({ product }) => {
           alt={product.title} 
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end">
-          <div className="p-4 w-full">
-            <button className="w-full bg-[#1B8ED1] hover:bg-[#0B2A4A] text-white font-medium py-2 rounded-lg transition-colors duration-300">
-              View Details
-            </button>
-          </div>
-        </div>
+
       </div>
       
       {/* Content area */}
       <div className="p-4">
-        {/* Category and time ago */}
+        {/* Category */}
         <div className="flex justify-between items-center mb-2 text-xs text-gray-500">
           <div className="flex items-center">
             <Tag size={14} className="mr-1" />
             <span>{product.category}</span>
           </div>
-          <div className="flex items-center">
-            <Clock size={14} className="mr-1" />
-            <span>{getTimeAgo(product.datePosted)}</span>
-          </div>
+
         </div>
         
         {/* Title */}
@@ -435,29 +349,14 @@ const ProductCard = ({ product }) => {
           {/* Seller rating */}
           {renderRating(product.sellerRating || 0)}
         </div>
-        
-        {/* Location and message button */}
-        <div className="flex justify-between items-center mt-2 text-xs">
-          {product.location && (
-            <div className="flex items-center text-gray-500">
-              <MapPin size={14} className="mr-1" />
-              <span>{product.location}</span>
-            </div>
-          )}
-          <button className="flex items-center text-[#1B8ED1] hover:text-[#0B2A4A] font-medium">
-            <MessageCircle size={14} className="mr-1" />
-            <span>Message</span>
-          </button>
-        </div>
+
       </div>
     </div>
   );
 };
 
-
-
 const ProductGrid = () => {
-  const [products, setProducts] = useState([
+  const products = [
     {
       id: 1,
       title: 'Like New Calculus Textbook',
@@ -503,26 +402,13 @@ const ProductGrid = () => {
       description: 'Noise-cancelling, 20hr battery life.',
       image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e'
     }
-  ]);
-  
+  ];
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-12">
       <style>{style}</style>
-      <div className="flex flex-col md:flex-row justify-between mb-8 gap-4">
-        <input 
-          type="text" 
-          placeholder="Search items..." 
-          className="w-full md:w-64 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1B8ED1]"
-        />
-        <select className="w-full md:w-48 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1B8ED1]">
-          <option>All Categories</option>
-          <option>Books</option>
-          <option>Electronics</option>
-          <option>Furniture</option>
-          <option>Clothing</option>
-        </select>
-      </div>
+      <h2 className="text-3xl font-bold text-[#0B2A4A]">Sample listings</h2>
+      <p className="mt-2 mb-8 text-gray-600">These are examples, not items available to buy.</p>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {products.map(product => (
           <ProductCard key={product.id} product={product} />
@@ -558,14 +444,7 @@ const Footer = () => (
             </a>
           </div>
         </div>
-        <div>
-          <h4 className="text-lg font-semibold mb-4">Quick Links</h4>
-          <ul className="space-y-2">
-            <li><a href="#projects" className="text-[#8EC6EA] hover:text-white transition">Projects</a></li>
-            <li><a href="#tech-stack" className="text-[#8EC6EA] hover:text-white transition">Tech Stack</a></li>
-            <li><a href="#learning-journey" className="text-[#8EC6EA] hover:text-white transition">Learning Path</a></li>
-          </ul>
-        </div>
+
         <div>
           <h4 className="text-lg font-semibold mb-4">My Platforms</h4>
           <ul className="space-y-2">
@@ -582,19 +461,22 @@ const Footer = () => (
   </footer>
 );
 
-const HomePage = ({listings}) => {
-  const [showAuthModal, setShowAuthModal] = useState(false);
-  const [authType, setAuthType] = useState('login');
+const HomePage = ({ marketplaceOnly = false, initialAuthType, authDestination, onAuthClose }) => {
+  const [showAuthModal, setShowAuthModal] = useState(Boolean(initialAuthType));
+  const [authType, setAuthType] = useState(initialAuthType || 'login');
   const [user, setUser] = useState(null);
 
   useEffect(() => {
     const token = localStorage.getItem('campusTradeToken');
     if (token) {
       // Verify token and fetch user data
-      axios.get('/api/users/me', {
+      axios.get('https://campus-trade-deep-production-7247.up.railway.app/api/users/me', {
         headers: { Authorization: `Bearer ${token}` }
-      }).then(res => setUser(res.data))
-        .catch(() => logout());
+      }).then(res => {
+        if (typeof res.data?.username === 'string' && res.data.username) setUser(res.data);
+      }).catch(error => {
+        if (error.response?.status === 401) logout();
+      });
     }
   }, []);
 
@@ -621,14 +503,17 @@ const HomePage = ({listings}) => {
         }}
         onLogout={logout}
       />
-      <HeroSection />
-      <ProductGrid />
+      <main>
+        {marketplaceOnly ? <h1 className="sr-only">Marketplace</h1> : <HeroSection />}
+        <ProductGrid />
+      </main>
       <Footer />
 
       {showAuthModal && (
         <AuthModal
           type={authType}
-          onClose={() => setShowAuthModal(false)}
+          onClose={onAuthClose || (() => setShowAuthModal(false))}
+          destination={authDestination}
           switchType={() => setAuthType(prev => prev === 'login' ? 'signup' : 'login')}
           onSuccess={handleAuthSuccess}
         />
@@ -636,6 +521,5 @@ const HomePage = ({listings}) => {
     </div>
   );
 };
-
 
 export default HomePage;
