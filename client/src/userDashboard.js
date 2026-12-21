@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import Sidebar from './components/UserDashboard/Sidebar';
 import DashboardTab from './components/UserDashboard/DashboardTab';
@@ -11,7 +11,10 @@ import EnhancedMessagesTab from './components/EnhancedMessagesTab';
 const UserDashboard = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get('tab');
+  const activeTab = ['buy', 'sell', 'trades', 'messages', 'settings', 'help'].includes(tab) ? tab : 'dashboard';
+  const setActiveTab = nextTab => setSearchParams(nextTab === 'dashboard' ? {} : { tab: nextTab });
   const [listings, setListings] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);

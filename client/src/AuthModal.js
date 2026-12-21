@@ -4,7 +4,7 @@ import { FaTimes, FaEye, FaEyeSlash } from 'react-icons/fa';
 import { GoogleLogin } from '@react-oauth/google';
 import axios from 'axios';
 
-const AuthModal = ({ type, onClose, switchType, onSuccess }) => {
+const AuthModal = ({ type, onClose, switchType, onSuccess, destination = '/dashboard' }) => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     email: '',
@@ -112,8 +112,7 @@ const AuthModal = ({ type, onClose, switchType, onSuccess }) => {
       
       // Navigate after a short delay for visual feedback
       setTimeout(() => {
-        navigate('/dashboard');
-        onClose();
+        navigate(destination, { replace: true });
       }, 1000);
     } catch (err) {
       setError(err.response?.data?.error || 'Authentication failed');
@@ -141,8 +140,7 @@ const AuthModal = ({ type, onClose, switchType, onSuccess }) => {
       
       // Navigate after a short delay for visual feedback
       setTimeout(() => {
-        navigate('/dashboard');
-        onClose();
+        navigate(destination, { replace: true });
       }, 1000);
     } catch (err) {
       setError('Google authentication failed: ' + (err.response?.data?.message || ''));
