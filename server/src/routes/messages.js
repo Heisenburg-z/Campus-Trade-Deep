@@ -93,7 +93,7 @@ router.post('/', auth, async (req, res) => {
     const { conversationId, content, listingId, recipientId } = req.body;
     
     // Validate required fields
-    if (!content?.trim()) {
+    if (typeof content !== 'string' || !content.trim()) {
       return res.status(400).json({ error: 'Message content required' });
     }
 
@@ -125,13 +125,18 @@ router.post('/', auth, async (req, res) => {
       text: `
         INSERT INTO messages 
         (conversation_id, sender_id, content)
-        VALUES ($1, $2, $3)
+        SELECT conversation_id, $2, $3
+        FROM conversations
+        WHERE conversation_id = $1 AND (user1_id = $2 OR user2_id = $2)
         RETURNING *
       `,
       values: [convId, req.user.userId, content.trim()]
     };
 
     const { rows } = await pool.query(messageQuery);
+    if (!rows.length) {
+      return res.status(403).json({ error: 'Not authorized for this conversation' });
+    }
     res.status(201).json(rows[0]);
 
   } catch (error) {

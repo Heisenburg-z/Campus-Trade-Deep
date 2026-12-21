@@ -8,6 +8,7 @@ const MessageInput = ({
   onMessageChange, 
   onKeyPress, 
   onSend,
+  disabled = false,
   inputRef,
   showEmojiPicker,
   onToggleEmojiPicker
@@ -17,6 +18,7 @@ const MessageInput = ({
       <div className="flex items-center space-x-3">
         <button
           onClick={onToggleEmojiPicker}
+          disabled={disabled}
           className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg"
         >
           <BsEmojiSmile size={20} />
@@ -27,7 +29,8 @@ const MessageInput = ({
             ref={inputRef}
             value={newMessage}
             onChange={onMessageChange}
-            onKeyPress={onKeyPress}
+            onKeyDown={onKeyPress}
+            disabled={disabled}
             placeholder="Type your message..."
             className="w-full px-4 py-3 bg-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white resize-none"
             rows="1"
@@ -43,7 +46,9 @@ const MessageInput = ({
           </button>
           <button
             onClick={onSend}
-            disabled={!newMessage.trim()}
+            type="button"
+            aria-label="Send message"
+            disabled={disabled || !newMessage.trim()}
             className={`p-3 rounded-xl ${
               newMessage.trim() 
                 ? 'bg-blue-500 text-white hover:bg-blue-600' 
@@ -61,6 +66,7 @@ const MessageInput = ({
             {['😀', '😂', '😍', '🤔', '👍', '👏', '🎉', '❤️', '🔥', '✨'].map(emoji => (
               <button
                 key={emoji}
+                disabled={disabled}
                 onClick={() => {
                   onMessageChange({ target: { value: newMessage + emoji } });
                   onToggleEmojiPicker();
