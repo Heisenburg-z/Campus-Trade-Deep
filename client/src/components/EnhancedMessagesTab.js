@@ -13,9 +13,13 @@ import { BsEmojiSmile, BsImage, BsMic } from 'react-icons/bs';
 const EnhancedMessagesTab = ({ user }) => {
   const [state, setState] = useState({
     conversations: [],
-    messages: [],
+    messagesByThread: {},
+    draftsByThread: {},
+    sendingByThread: {},
+    sendErrorsByThread: {},
+    loadedThreads: {},
+    historyErrors: {},
     selectedConversation: null,
-    newMessage: '',
     searchQuery: '',
     isLoading: true,
     error: null,
@@ -29,10 +33,19 @@ const EnhancedMessagesTab = ({ user }) => {
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  const inFlightSends = useRef(new Set());
+  const [historyAttempt, setHistoryAttempt] = useState(0);
+  const threadId = state.selectedConversation?.conversation_id;
+  const messages = state.messagesByThread[threadId];
+  const draft = state.draftsByThread[threadId] || '';
+  const sending = Boolean(state.sendingByThread[threadId]);
+  const historyLoaded = Boolean(state.loadedThreads[threadId]);
+  const sendError = state.sendErrorsByThread[threadId];
+  const historyError = state.historyErrors[threadId];
 
   // Update multiple state properties
   const updateState = (updates) => {
-    setState(prev => ({ ...prev, ...updates }));
+    setState(prev => ({ ...prev, ...(typeof updates === 'function' ? updates(prev) : updates) }));
   };
 
   // Profile colors based on username
@@ -50,6 +63,7 @@ const EnhancedMessagesTab = ({ user }) => {
 
   // Fetch conversations
   const fetchConversations = useCallback(async () => {
+    updateState({ error: null, isLoading: true });
     try {
       const token = localStorage.getItem('campusTradeToken');
       const response = await axios.get(
@@ -60,7 +74,9 @@ const EnhancedMessagesTab = ({ user }) => {
       const formattedConversations = response.data.map(conv => ({
         ...conv,
         color: getColorForUser(conv.participant1 === user.username ? conv.participant2 : conv.participant1),
-        unread: conv.unread || Math.floor(Math.random() * 3),
+        lastMessage: conv.last_message,
+        lastMessageAt: conv.last_message_at,
+        unread: conv.unread || 0,
         lastActive: conv.lastActive || getRandomLastActive(),
         status: Math.random() > 0.7 ? 'online' : 'offline'
       }));
@@ -80,99 +96,85 @@ const EnhancedMessagesTab = ({ user }) => {
     }
   }, [user, getColorForUser]);
 
-  // Fetch messages for selected conversation
-  const fetchMessages = useCallback(async (conversationId) => {
-    if (!conversationId) return;
-    
-    try {
-      const token = localStorage.getItem('campusTradeToken');
-      const response = await axios.get(
-        `https://campus-trade-deep-production-7247.up.railway.app/api/messages/${conversationId}`,
-        { headers: { Authorization: `Bearer ${token}` }}
-      );
-      
-      updateState({
-        messages: response.data,
-        showConversationList: state.isMobileView ? false : true
-      });
-    } catch (error) {
-      updateState({ error: 'Failed to load messages' });
-    }
-  }, [state.isMobileView]);
-
-  // Send message
-  const sendMessage = useCallback(async () => {
-    const { newMessage, selectedConversation } = state;
-    if (!newMessage.trim() || !selectedConversation) return;
-
-    const tempId = Date.now();
-    const newMsg = {
-      id: `temp-${tempId}`,
-      content: newMessage.trim(),
-      senderId: user.user_id,
-      timestamp: new Date().toISOString(),
-      status: 'sending'
-    };
-
-    // Optimistic update
+  useEffect(() => {
+    if (!threadId) return;
+    let active = true;
     updateState(prev => ({
-      messages: [...prev.messages, newMsg],
-      newMessage: '',
-      conversations: prev.conversations.map(conv => 
-        conv.conversation_id === selectedConversation.conversation_id
-          ? { ...conv, lastMessage: newMsg.content, lastMessageAt: new Date().toISOString() }
-          : conv
-      )
+      loadedThreads: { ...prev.loadedThreads, [threadId]: false },
+      historyErrors: { ...prev.historyErrors, [threadId]: null }
     }));
+    const token = localStorage.getItem('campusTradeToken');
 
+    axios.get(
+      `https://campus-trade-deep-production-7247.up.railway.app/api/messages/${threadId}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    ).then(({ data }) => {
+      if (!active) return;
+      updateState(prev => {
+        const receivedIds = new Set(data.map(message => message.message_id));
+        const justSent = (prev.messagesByThread[threadId] || [])
+          .filter(message => message.status === 'sent' && !receivedIds.has(message.message_id));
+        return {
+          messagesByThread: { ...prev.messagesByThread, [threadId]: [...data, ...justSent] },
+          loadedThreads: { ...prev.loadedThreads, [threadId]: true }
+        };
+      });
+    }).catch(() => {
+      if (!active) return;
+      updateState(prev => ({
+        historyErrors: { ...prev.historyErrors, [threadId]: 'Failed to load messages.' }
+      }));
+    });
+
+    return () => { active = false; };
+  }, [threadId, historyAttempt]);
+
+  const sendMessage = useCallback(async () => {
+    const content = draft.trim();
+    if (!content || !threadId || !historyLoaded || inFlightSends.current.has(threadId)) return;
+    inFlightSends.current.add(threadId);
+    updateState(prev => ({
+      sendingByThread: { ...prev.sendingByThread, [threadId]: true },
+      sendErrorsByThread: { ...prev.sendErrorsByThread, [threadId]: null }
+    }));
     try {
       const token = localStorage.getItem('campusTradeToken');
-      const recipient = selectedConversation.participant1 === user.username 
-        ? selectedConversation.participant2_id 
-        : selectedConversation.participant1_id;
-
-      const response = await axios.post(
-        `https://campus-trade-deep-production-7247.up.railway.app/api/messages`,
-        {
-          conversationId: selectedConversation.conversation_id,
-          content: newMsg.content,
-          listingId: selectedConversation.listing_id,
-          recipientId: recipient
-        },
-        { headers: { Authorization: `Bearer ${token}` }}
+      const { data } = await axios.post(
+        'https://campus-trade-deep-production-7247.up.railway.app/api/messages',
+        { conversationId: threadId, content },
+        { headers: { Authorization: `Bearer ${token}` } }
       );
-
-      // Update with real message
+      updateState(prev => {
+        const threadMessages = prev.messagesByThread[threadId] || [];
+        return {
+          messagesByThread: {
+            ...prev.messagesByThread,
+            [threadId]: threadMessages.some(message => message.message_id === data.message_id)
+              ? threadMessages
+              : [...threadMessages, { ...data, status: 'sent' }]
+          },
+          draftsByThread: { ...prev.draftsByThread, [threadId]: '' },
+          conversations: prev.conversations.map(conv => conv.conversation_id === threadId
+            ? { ...conv, lastMessage: data.content, lastMessageAt: data.sent_at }
+            : conv)
+        };
+      });
+    } catch {
       updateState(prev => ({
-        messages: prev.messages.map(msg => 
-          msg.id === `temp-${tempId}` ? { ...response.data, status: 'delivered' } : msg
-        )
+        sendErrorsByThread: { ...prev.sendErrorsByThread, [threadId]: 'Message not sent. Your draft is still here; try again.' }
       }));
-    } catch (error) {
-      // Mark as failed
+    } finally {
+      inFlightSends.current.delete(threadId);
       updateState(prev => ({
-        messages: prev.messages.map(msg => 
-          msg.id === `temp-${tempId}` ? { ...msg, status: 'failed' } : msg
-        ),
-        error: error.response?.data?.error || 'Failed to send message'
+        sendingByThread: { ...prev.sendingByThread, [threadId]: false }
       }));
     }
-  }, [state.newMessage, state.selectedConversation, user]);
+  }, [draft, threadId, historyLoaded]);
 
-  // Handle typing indicator
-  const handleTyping = useCallback((isTyping) => {
-    if (!state.selectedConversation) return;
-    
-    // Here you would typically send a socket event to notify other users
-    console.log(`User is ${isTyping ? 'typing...' : 'stopped typing'}`);
-  }, [state.selectedConversation]);
-
-  // Handle message input
   const handleMessageChange = useCallback((e) => {
     const value = e.target.value;
-    updateState({ newMessage: value });
-    handleTyping(value.length > 0);
-  }, [handleTyping]);
+    updateState(prev => ({ draftsByThread: { ...prev.draftsByThread, [threadId]: value } }));
+  }, [threadId]);
 
   // Handle key press
   const handleKeyPress = useCallback((e) => {
@@ -203,17 +205,10 @@ const EnhancedMessagesTab = ({ user }) => {
     return () => window.removeEventListener('resize', handleResize);
   }, [fetchConversations]);
 
-  // Fetch messages when conversation changes
-  useEffect(() => {
-    if (state.selectedConversation) {
-      fetchMessages(state.selectedConversation.conversation_id);
-    }
-  }, [state.selectedConversation, fetchMessages]);
-
   // Auto-scroll when messages change
   useEffect(() => {
     scrollToBottom();
-  }, [state.messages, scrollToBottom]);
+  }, [messages, scrollToBottom]);
 
   // Helper functions
   function getRandomLastActive() {
@@ -268,7 +263,10 @@ const EnhancedMessagesTab = ({ user }) => {
           <ConversationList
             conversations={state.conversations}
             selectedConversation={state.selectedConversation}
-            onSelectConversation={(conv) => updateState({ selectedConversation: conv })}
+            onSelectConversation={(conv) => updateState({
+              selectedConversation: conv,
+              showConversationList: !state.isMobileView
+            })}
             searchQuery={state.searchQuery}
             onSearchChange={(value) => updateState({ searchQuery: value })}
             user={user}
@@ -318,7 +316,16 @@ const EnhancedMessagesTab = ({ user }) => {
 
             {/* Messages */}
             <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50">
-              {state.messages.length === 0 ? (
+              {historyError ? (
+                <div role="alert">
+                  {historyError}{' '}
+                  <button type="button" className="underline" onClick={() => setHistoryAttempt(attempt => attempt + 1)}>
+                    Retry loading messages
+                  </button>
+                </div>
+              ) : !historyLoaded ? (
+                <p role="status">Loading messages...</p>
+              ) : !messages?.length ? (
                 <div className="flex flex-col items-center justify-center h-full text-center">
                   <div className="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mb-4">
                     <FiMessageSquare className="text-blue-500" size={32} />
@@ -329,7 +336,7 @@ const EnhancedMessagesTab = ({ user }) => {
                   </p>
                 </div>
               ) : (
-                state.messages.map((msg, idx) => {
+                messages.map((msg, idx) => {
                   const isSender = msg.sender_id === user.user_id;
                   return (
                     <div key={msg.message_id || idx} className={`flex ${isSender ? 'justify-end' : 'justify-start'}`}>
@@ -354,8 +361,10 @@ const EnhancedMessagesTab = ({ user }) => {
             </div>
 
             {/* Message Input */}
+            {sendError && <p role="alert" className="px-4 pt-2 text-sm text-red-700">{sendError}</p>}
             <MessageInput
-              newMessage={state.newMessage}
+              newMessage={draft}
+              disabled={sending || !historyLoaded}
               onMessageChange={handleMessageChange}
               onKeyPress={handleKeyPress}
               onSend={sendMessage}
